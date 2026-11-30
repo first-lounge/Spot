@@ -1,12 +1,14 @@
-name: DEV EKS CD
+name: EKS CD
 
 on:
   push:
-    branches: [dev]
+    branches:
+      - dev # Dev 환경 트리거
+      - main # Prod 환경 트리거
     paths:
       - "spot-*/**"
       - "!spot-mono/**"
-      - ".github/workflows/dev-cd.yml"
+      - ".github/workflows/cd.yml"
       - ".github/actions/**"
 
   workflow_dispatch:
@@ -26,7 +28,7 @@ jobs:
       services: ${{ steps.changed-files.outputs.services }}
       has_changed: ${{ steps.changed-files.outputs.has_changed }}
       image_tag: ${{ steps.image-tag.outputs.image_tag }}
-
+      env_name: ${{ steps.set-env.outputs.env_name }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -35,11 +37,23 @@ jobs:
           # 1로 설정 시 현재 HEAD 커밋만 확인하기 때문에 0으로 설정
           fetch-depth: 0
 
+      # 브랜치별 env 이름 설정
+      - name: Set Environment Name
+        id: set-env
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "env_name=prod" >> $GITHUB_OUTPUT
+          elif [[ "${{ github.ref }}" == "refs/heads/dev" ]]; then
+            echo "env_name=dev" >> $GITHUB_OUTPUT
+          else
+            echo "dev/main 브랜치에서만 실행 가능: ${{ github.ref }}"
+            exit 1
+          fi
+
       # 변경된 파일 목록 얻기
-      - name: Get changed files
+      - name: Get Changed Files
         id: changed-files
         run: |
-
           BEFORE="${{ github.event.before }}"
           AFTER="${{ github.event.after }}"
           CHANGED_FILES=""
@@ -113,7 +127,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          role-to-assume: ${{ needs.detect-changes.outputs.env_name == 'dev' && secrets.AWS_OIDC_ROLE_ARN_DEV || secrets.AWS_OIDC_ROLE_ARN_PROD }}
 
       # ECR 로그인
       - name: Login To ECR
@@ -141,7 +155,7 @@ jobs:
     env:
       SERVICES: ${{ needs.detect-changes.outputs.services }}
       IMAGE_TAG: ${{ needs.detect-changes.outputs.image_tag }}
-      VALUE_FILE: k8s/spot-apps/values-dev.yaml
+      VALUE_FILE: k8s/spot-apps/values-${{ needs.detect-changes.outputs.env_name }}.yaml
     permissions:
       contents: read
 
@@ -164,7 +178,7 @@ jobs:
           # 각 서비스명에서 'spot-' 제거
           SERVICES=$(echo "$SERVICES" | jq -c 'map(.name |= sub("^spot-"; ""))')
 
-          # spot-apps 폴더의 value-dev.yaml에서 imageTag 수정
+          # spot-apps 폴더의 환경별 value.yaml에서 imageTag 수정
           for service in $(echo $SERVICES | jq -r '.[].name' ); do
             service="$service" yq '.apps[strenv(service)].imageTag = strenv(IMAGE_TAG)' -i "$VALUE_FILE"
           done
@@ -181,6 +195,6 @@ jobs:
             echo "No changes To commit"
           else
             git commit -m "Update $services : $IMAGE_TAG [skip ci]"
-            git pull --rebase origin dev
-            git push origin dev
+            git pull --rebase origin ${{ github.ref_name }}
+            git push origin ${{ github.ref_name }}
           fi
