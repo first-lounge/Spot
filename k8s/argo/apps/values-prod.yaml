@@ -1,12 +1,12 @@
 # 공통
 env: prod
 
-# # prod 환경 구축 완료 시 주석 해제
-# global:
-#   targetRevision: main
+# prod 환경
+global:
+  targetRevision: main
 
-#   syncPolicy:
-#     automated: null
+  syncPolicy:
+    automated: null
 
 # Prometheus
 prom:

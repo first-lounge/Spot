@@ -13,9 +13,4 @@ applications:
       helm:
         valueFiles:
           - values-prod.yaml
-      targetRevision: dev # main
-    syncPolicy:
-      # prod 구축 완료 시 automated 블록 삭제
-      automated:
-        prune: true
-        selfHeal: true
+      targetRevision: main
