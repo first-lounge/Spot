@@ -1,0 +1,13 @@
+# 공통
+env: prod
+
+# prod 환경
+global:
+  targetRevision: main
+
+  syncPolicy:
+    automated: null
+
+# Prometheus
+prom:
+  targetRevision: 91.0.0

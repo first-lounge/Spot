@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: base-app
+  namespace: argocd
+  finalizers: # 기본 동작은 포어그라운드 삭제
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  project: default
+  source:
+    path: k8s/base
+    repoURL: {{ .Values.global.repoURL }}
+    targetRevision: {{ .Values.global.targetRevision }}
+  destination:
+    namespace: argocd
+    server: {{ .Values.global.destination.server }}
+  syncPolicy:
+    {{- with $.Values.global.syncPolicy.automated }}
+    automated:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    syncOptions:
+      - CreateNamespace=true

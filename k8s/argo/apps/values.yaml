@@ -1,0 +1,32 @@
+# 공통
+env: dev
+
+global:
+  repoURL: https://github.com/first-lounge/Spot.git
+  targetRevision: dev
+  destination:
+    server: https://kubernetes.default.svc
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+
+# application 목록
+apps:
+  infra:
+    name: infra
+    syncWave: -1
+  platform:
+    name: monitoring
+    sub: platform
+    syncWave: 1
+    serverSideApply: true
+  configs:
+    name: monitoring
+    sub: configs
+    syncWave: 2
+
+# Prometheus
+prom:
+  targetRevision: 56.6.2

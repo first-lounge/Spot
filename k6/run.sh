@@ -51,10 +51,10 @@ if [ -f "${CONFIG_FILE}" ]; then
   MENU_ID=$(grep "menu_id" "${CONFIG_FILE}" | sed 's/.*: *"\([^"]*\)".*/\1/' | head -1)
 
   # Set defaults if not found
-  BASE_URL="${BASE_URL:-http://localhost:8080}"
+  BASE_URL="${BASE_URL:-https://spot.hbksv.com}"
 else
   echo "Warning: config.yaml not found. Using defaults."
-  BASE_URL="${BASE_URL:-http://localhost:8080}"
+  BASE_URL="${BASE_URL:-https://spot.hbksv.com}"
 fi
 
 # ==========================================
@@ -106,11 +106,15 @@ case "$TEST_TYPE" in
   spike)
     SCRIPT="${SCRIPT_DIR}/tests/spike.js"
     ;;
-  order-smoke|order-load|order-stress|order-spike)
+  order-bg|order-smoke|order-load|order-stress|order-spike)
       ORDER_TYPE="${TEST_TYPE#order-}"
       SCRIPT="${SCRIPT_DIR}/tests/order-only.js"
       TEST_TYPE="order-only"
       ;;
+  store-bg)
+    SCRIPT="${SCRIPT_DIR}/tests/store-bg.js"
+    ;;
+    
   *)
     if [ -f "$TEST_TYPE" ]; then
       SCRIPT="$TEST_TYPE"

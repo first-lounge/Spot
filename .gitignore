@@ -49,12 +49,10 @@ pom.xml.utils
 pom.xml.v
 release.properties
 
-
 ### IntelliJ IDEA ###
 *.iws
 *.iml
 *.ipr
-
 
 ### Eclipse ###
 .settings/
@@ -76,7 +74,15 @@ config/application-secret.yml
 
 /k8s/probe.sh
 
-ROADMAP.md
+*.txt
+
+### Terraform ###
+!terraform/**/*.yaml
 
 ### 개인 준비물 (팀 저장소 커밋 제외) ###
+ROADMAP.md
+troubleshooting.md
 면접대비-QA-spot.md
+spot-점검보고서.md
+check_*.sh
+git_workflow.sh
